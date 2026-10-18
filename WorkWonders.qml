@@ -217,8 +217,9 @@ BarWidget {
   onSettingsChanged: root.refresh()
   onVerticalChanged: root.refresh()
 
-  implicitWidth: groupGrid.implicitWidth + trailingGap
-  // Full bar height so the shorter groups centre on the bar (and the logo).
+  // Full bar height (or width, on a side bar) so the smaller groups centre on
+  // the bar, in line with the logo.
+  implicitWidth: root.vertical ? Math.max(groupGrid.implicitWidth, root.barSize) : groupGrid.implicitWidth + trailingGap
   implicitHeight: root.vertical ? groupGrid.implicitHeight : Math.max(groupGrid.implicitHeight, root.barSize)
 
   GridLayout {
@@ -238,7 +239,7 @@ BarWidget {
         readonly property bool own: root.isOwn(modelData.monitor)
 
         visible: modelData.workspaces.length > 0
-        Layout.alignment: Qt.AlignVCenter
+        Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
         // Same size with or without the inner line, so groups don't shift
         // between bars.
         implicitWidth: cells.implicitWidth + (root.bordered ? 6 : 0)
