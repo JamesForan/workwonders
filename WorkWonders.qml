@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "WorkWondersModel.js" as WorkWondersModel
 
@@ -47,8 +48,8 @@ BarWidget {
     return root.bordered && root.ownMonitor !== "" && monitor === root.ownMonitor
   }
 
-  readonly property color fg: root.bar ? root.bar.barForeground : Color.foreground
-  readonly property color inverseText: Color.background
+  readonly property color fg: root.bar ? root.bar.barForeground : Commons.Color.foreground
+  readonly property color inverseText: Commons.Color.background
   readonly property string fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
   // Square cells sized so the filled one is exactly the Omarchy logo: the logo
   // is the omarchy font glyph at body size, and the fill sits 1px inside.
@@ -247,7 +248,7 @@ BarWidget {
         color: "transparent"
         radius: 0
         border.width: root.bordered ? 1 : 0
-        border.color: modelData.focused ? Color.accent : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.35)
+        border.color: modelData.focused ? Commons.Color.accent : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.35)
 
         // This bar's own screen: an inner line 1px inside the border.
         Rectangle {
