@@ -42,6 +42,7 @@ chmod +x "$work/bin/hyprctl"
 export HOME=$work/home
 mkdir -p "$HOME/.local/state/omarchy/current/theme"
 cp "$omarchy/themes/tokyo-night/colors.toml" "$HOME/.local/state/omarchy/current/theme/"
+export XDG_STATE_HOME=$HOME/.local/state
 unset WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 export QT_QPA_PLATFORM=offscreen
 
@@ -52,6 +53,9 @@ for dir in "$plugin"/tests/fixtures/*/; do
   : >"$dispatches"
   settings='{}'
   [[ -f $dir/options.json ]] && settings=$(jq -c 'del(.vertical)' "$dir/options.json")
+  # Omarchy's per-monitor workspace blocks, as Hyprland writes them.
+  jq -r '(.blocks // {}) | to_entries[] | "\(.value)\t\(.key)\t\(.key)"' "$dir/input.json" \
+    >"$HOME/.local/state/omarchy/monitor-workspaces"
   PATH="$work/bin:$PATH" FIXTURE=$dir DISPATCH_LOG=$dispatches \
     PLUGIN_ENTRY="file://$plugin/WorkWonders.qml" \
     EXPECTED_JSON="$(jq -c . "$dir/expected.json")" SETTINGS_JSON="$settings" \

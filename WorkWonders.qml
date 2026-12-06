@@ -29,8 +29,13 @@ import "WorkWondersModel.js" as WorkWondersModel
 //              screens laptop first, then reading order. "layout": reading
 //              order only. Or a list of output names / "desc:" prefixes to put
 //              first, e.g. ["eDP-1", "desc:Dell"]; unlisted screens follow.
+//   "perMonitor": Omarchy 4.5 per-monitor workspaces (each screen has its own
+//              1-10). "auto" (default) follows Omarchy unless numbered
+//              workspace rules pin workspaces to screens; true or false forces it.
 //   "specialLabels": letters for special workspaces, e.g.
 //              {"scratchpad": "S", "terminal": "Q"}. Default: first letter.
+//              Use {"text": "G", "invert": false} to show an open
+//              special as its label alone instead of a filled block.
 BarWidget {
   id: root
   moduleName: "jamesforan.workwonders"
@@ -62,9 +67,37 @@ BarWidget {
     return "\"" + String(value).replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/\n/g, "\\n") + "\""
   }
 
-  function focusWorkspace(id) {
+  // A per-monitor slot goes through Omarchy's own action, as its workspace
+  // widget does, so a slot an unplug left elsewhere comes back first.
+  function focusWorkspace(id, slot, monitor) {
     if (!root.bar) return
-    root.bar.run("hyprctl dispatch " + Util.shellQuote("hl.dsp.focus({ workspace = " + luaString(id) + " })"))
+    var expression = slot > 0 && monitor
+      ? "o.workspaces.focus(" + Math.floor(slot) + ", " + luaString(monitor) + ")"
+      : "hl.dsp.focus({ workspace = " + luaString(id) + " })"
+    root.bar.run("hyprctl dispatch " + Util.shellQuote(expression))
+  }
+
+  // Omarchy 4.5's per-monitor workspace blocks, connector -> block, from the
+  // file Hyprland keeps them in (default/hypr/monitor-workspaces.lua).
+  property var blocks: ({})
+
+  function readBlocks(text) {
+    var next = {}
+    String(text || "").split("\n").forEach(function(line) {
+      var fields = line.split("\t")
+      if (fields.length >= 3 && fields[1] !== "" && /^[0-9]+$/.test(fields[0])) next[fields[1]] = parseInt(fields[0], 10)
+    })
+    root.blocks = next
+    root.refresh()
+  }
+
+  FileView {
+    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/monitor-workspaces"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.readBlocks(text())
+    onLoadFailed: root.readBlocks("")
   }
 
   function toggleSpecial(name, monitor) {
@@ -112,8 +145,10 @@ BarWidget {
         } catch (e) {
           return
         }
+        data.blocks = root.blocks
         const groups = WorkWondersModel.layout(data, {
           vertical: root.vertical,
+          perMonitor: root.setting("perMonitor", "auto"),
           alwaysShow: root.setting("alwaysShow", null),
           order: root.setting("order", "auto"),
           specials: root.setting("specials", "open"),
@@ -283,6 +318,9 @@ BarWidget {
               readonly property real enterFrom: slideIn ? Math.min(1, (Date.now() - root.justOpened[modelData.name]) / root.enterMs) : 1
               readonly property real leaveFrom: slideOut ? Math.max(0, 1 - (Date.now() - modelData.leaveSince) / root.leaveMs) : 1
               property real reveal: slideIn ? enterFrom : leaveFrom
+              // Shown cells are a filled block with the label cut out, unless
+              // the label opts out ("invert": false).
+              readonly property bool filled: modelData.shown && modelData.invert !== false
 
               implicitWidth: root.vertical ? root.cellSize : root.cellSize * reveal
               implicitHeight: root.vertical ? root.cellSize * reveal : root.cellSize
@@ -310,7 +348,7 @@ BarWidget {
                 anchors.fill: parent
                 anchors.margins: 1
                 radius: 0
-                color: cell.modelData.shown ? root.fg : "transparent"
+                color: cell.filled ? root.fg : "transparent"
                 // The workspace under an open special keeps an outline.
                 border.width: cell.modelData.under ? 1 : 0
                 border.color: root.fg
@@ -320,7 +358,7 @@ BarWidget {
                 anchors.centerIn: parent
                 text: cell.modelData.label
                 textFormat: Text.PlainText
-                color: cell.modelData.shown ? root.inverseText : root.fg
+                color: cell.filled ? root.inverseText : root.fg
                 opacity: cell.modelData.shown || cell.modelData.occupied ? 1 : 0.5
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.body
@@ -332,7 +370,7 @@ BarWidget {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: cell.modelData.special
                   ? root.toggleSpecial(cell.modelData.name, group.modelData.monitor)
-                  : root.focusWorkspace(cell.modelData.id)
+                  : root.focusWorkspace(cell.modelData.id, cell.modelData.slot || 0, group.modelData.monitor)
               }
             }
           }

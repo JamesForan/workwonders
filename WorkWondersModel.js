@@ -15,13 +15,39 @@
 // monitor showing it; "always" also lists it on the monitor it last lived on;
 // "hide" never lists them. While one is open it is the shown cell and the
 // regular workspace underneath is marked "under". options.specialLabels maps a
-// name ("scratchpad") to its label; the default is its first letter.
+// name ("scratchpad") to its label; the default is its first letter. A label
+// can also be {"text": "Q", "invert": false}: the open special then isn't drawn
+// as a filled block, just its label (cell.invert).
 //
-// A workspace belongs to the monitor it is on right now. One that doesn't
+// Omarchy 4.5 per-monitor workspaces (default/hypr/monitor-workspaces.lua):
+// every monitor owns a block of ten, laptop 1-10, the next 11-20, recorded per
+// connector in data.blocks ({"DP-1": 1}). Then each monitor lists its own
+// block numbered 1-10 (cell.slot; the tenth reads "0"): the first `alwaysShow`
+// (default 5) always, the rest while they exist, then any workspace of
+// another block that is on it (cell.guest), as Omarchy's own widget does.
+// options.perMonitor: true, false, or "auto" (default): on when no numbered
+// workspace rules pin workspaces to monitors and either two connected
+// monitors have blocks or a workspace above 10 exists.
+//
+// Otherwise a workspace belongs to the monitor it is on right now. One that doesn't
 // exist yet belongs to the monitor its workspace rule names, so empty slots
 // stay clickable where they will open. Without any numbered workspace rules,
 // workspaces 1 to `alwaysShow` (default 5, like Omarchy's own widget) are shown
 // on the focused monitor, which is where Hyprland would create them.
+
+// A special workspace's label: { label, invert } from
+// options.specialLabels.
+function specialLabel(spec, short) {
+  var letter = short.charAt(0).toUpperCase()
+  if (spec === undefined || spec === null) return { label: letter, invert: true }
+  if (typeof spec === "object") {
+    return {
+      label: spec.text !== undefined ? String(spec.text) : letter,
+      invert: spec.invert !== false
+    }
+  }
+  return { label: String(spec), invert: true }
+}
 
 function numericId(value) {
   var text = String(value === undefined || value === null ? "" : value).trim()
@@ -107,19 +133,42 @@ function resolveMonitor(spec, monitors) {
   return null
 }
 
+var SLOTS = 10
+
+function blockOf(id) { return Math.floor((id - 1) / SLOTS) }
+function slotOf(id) { return (id - 1) % SLOTS + 1 }
+
+function perMonitorOn(setting, monitors, workspaces, rules, blocks) {
+  if (setting === true || setting === false) return setting
+  var pinned = rules.some(function(rule) { return numericId(rule && rule.workspaceString) > 0 })
+  if (pinned) return false
+  var withBlocks = monitors.filter(function(m) { return blocks[m.name] !== undefined }).length
+  var high = workspaces.some(function(ws) { return ws && ws.id > SLOTS && String(ws.name) === String(ws.id) })
+  return withBlocks >= 2 || high
+}
+
+// The block a monitor owns: Omarchy's record, else the block of what it shows.
+function monitorBlock(m, blocks) {
+  if (blocks[m.name] !== undefined) return blocks[m.name]
+  var active = m.activeWorkspace ? m.activeWorkspace.id : 0
+  return active > 0 ? blockOf(active) : 0
+}
+
 function layout(data, options) {
   var opts = options || {}
   var monitors = sortedMonitors(data && data.monitors, opts.order)
   var workspaces = (data && data.workspaces) || []
   var rules = (data && data.rules) || []
+  var blocks = (data && data.blocks) || {}
   if (monitors.length === 0) return []
+  var perMonitor = perMonitorOn(opts.perMonitor, monitors, workspaces, rules, blocks)
 
   var focused = monitors.filter(function(m) { return m.focused })[0] || monitors[0]
   var home = {}
   var byId = {}
 
   workspaces.forEach(function(ws) {
-    if (!ws || ws.id <= 0) return
+    if (!ws || !(ws.id > 0)) return
     byId[ws.id] = ws
     if (ws.monitor) home[ws.id] = ws.monitor
   })
@@ -135,30 +184,49 @@ function layout(data, options) {
   })
 
   var alwaysShow = opts.alwaysShow
-  if (alwaysShow === undefined || alwaysShow === null) alwaysShow = numbered > 0 ? 0 : 5
-  for (var id = 1; id <= alwaysShow; id++) {
-    if (!home[id]) home[id] = focused.name
+  if (alwaysShow === undefined || alwaysShow === null) alwaysShow = numbered > 0 && !perMonitor ? 0 : 5
+  if (!perMonitor) {
+    for (var id = 1; id <= alwaysShow; id++) {
+      if (!home[id]) home[id] = focused.name
+    }
   }
 
   var specialsMode = opts.specials || "open"
   var specialLabels = opts.specialLabels || {}
+  // Hyprland 0.57 stopped giving special workspaces a numeric id, so the
+  // name alone says what is special.
   var specials = workspaces.filter(function(ws) {
-    return ws && ws.id < 0 && String(ws.name || "").indexOf("special:") === 0
+    return ws && !(ws.id > 0) && String(ws.name || "").indexOf("special:") === 0
   })
 
   return monitors.map(function(m) {
     var active = m.activeWorkspace ? m.activeWorkspace.id : 0
     var openSpecial = specialsMode !== "hide" && m.specialWorkspace && m.specialWorkspace.name ? String(m.specialWorkspace.name) : ""
-    var ids = Object.keys(home)
-      .map(Number)
-      .filter(function(id) { return home[id] === m.name })
-      .sort(function(a, b) { return a - b })
+    var ids, block = 0
+    if (perMonitor) {
+      block = monitorBlock(m, blocks)
+      var own = [], guests = []
+      for (var n = 1; n <= Math.min(alwaysShow, SLOTS); n++) own.push(block * SLOTS + n)
+      Object.keys(byId).map(Number).forEach(function(id) {
+        if (blockOf(id) === block) { if (own.indexOf(id) === -1) own.push(id) }
+        else if (home[id] === m.name) guests.push(id)
+      })
+      var up = function(a, b) { return a - b }
+      ids = own.sort(up).concat(guests.sort(up))
+    } else {
+      ids = Object.keys(home)
+        .map(Number)
+        .filter(function(id) { return home[id] === m.name })
+        .sort(function(a, b) { return a - b })
+    }
     var cells = ids.map(function(id) {
       var ws = byId[id]
       var name = ws && ws.name !== undefined ? String(ws.name) : String(id)
-      return {
+      var numeric = name === String(id)
+      var cell = {
         id: id,
-        label: name !== "" ? name : String(id),
+        label: perMonitor && numeric ? (slotOf(id) === SLOTS ? "0" : String(slotOf(id)))
+          : name !== "" ? name : String(id),
         special: false,
         // A special workspace drawn over this monitor takes the fill; the
         // workspace underneath keeps an outline ("under").
@@ -166,6 +234,13 @@ function layout(data, options) {
         under: id === active && !!openSpecial,
         occupied: !!ws && (ws.windows || 0) > 0
       }
+      // Own slots go through Omarchy's o.workspaces.focus(slot, monitor),
+      // which brings a slot back from another monitor first.
+      if (perMonitor && numeric) {
+        if (blockOf(id) === block) cell.slot = slotOf(id)
+        else cell.guest = true
+      }
+      return cell
     })
 
     if (specialsMode !== "hide") {
@@ -175,10 +250,12 @@ function layout(data, options) {
         var belongsHere = specialsMode === "always" && ws.monitor === m.name && !openElsewhere(full, m.name, monitors)
         if (!isOpenHere && !belongsHere) return
         var short = full.slice("special:".length)
+        var label = specialLabel(specialLabels[short], short)
         cells.push({
-          id: ws.id,
+          id: typeof ws.id === "number" ? ws.id : full,
           name: short,
-          label: specialLabels[short] !== undefined ? String(specialLabels[short]) : short.charAt(0).toUpperCase(),
+          label: label.label,
+          invert: label.invert,
           special: true,
           shown: isOpenHere,
           under: false,
@@ -215,7 +292,9 @@ if (typeof module !== "undefined") {
     openElsewhere: openElsewhere,
     layout: layout,
     isInternal: isInternal,
+    perMonitorOn: perMonitorOn,
     numericId: numericId,
+    specialLabel: specialLabel,
     sortedMonitors: sortedMonitors,
     resolveMonitor: resolveMonitor
   }

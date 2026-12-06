@@ -23,6 +23,7 @@
         "id": -97,
         "name": "terminal",
         "label": "T",
+        "invert": true,
         "special": true,
         "shown": true,
         "under": false,

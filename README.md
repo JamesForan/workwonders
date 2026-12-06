@@ -17,6 +17,7 @@ Made for multi-monitor setups, where Omarchy's own workspace widget shows one ro
 - Empty workspaces are dimmed. Click any number to go there.
 - Follows your workspace rules: a workspace you've assigned to a monitor sits in that monitor's group even before it exists, so empty slots stay clickable where they will open.
 - A workspace you've moved to another screen shows under the screen it's on now.
+- Works with Omarchy 4.5's per-monitor workspaces: each screen's group is numbered 1–10 (the laptop's 1–10, the next screen's 11–20 underneath), and a click goes through Omarchy's own workspace action, so it lands on that screen.
 - Special workspaces (scratchpad, a drop-down terminal) slide into the screen they open on, as a letter, drawn filled because they have focus. The workspace underneath keeps an outline. Click the letter to close it.
 - With one monitor it looks like Omarchy's own widget: numbers 1 to 5 plus any other workspace in use, without the group border.
 - Updates live as you switch, move workspaces, or connect/disconnect monitors.
@@ -47,7 +48,8 @@ Add these to the widget's entry in `bar.layout`:
 | --- | --- | --- |
 | `screens` | `"all"` | `"all"` shows every monitor in each bar. `"own"` shows only the monitor that bar is on, for setups with a bar on every screen. |
 | `order` | `"auto"` | `"auto"`: side-by-side screens left to right, stacked screens laptop first. `"layout"`: rows top to bottom, each left to right, no laptop rule. Or a list of output names or `desc:` prefixes to put first, e.g. `["eDP-1", "desc:Dell"]`; screens not listed follow in the default order. |
-| `alwaysShow` | `5` without workspace rules, `0` with them | Numbered workspaces to show even when they don't exist yet. |
+| `alwaysShow` | `5` without workspace rules, `0` with them | Numbered workspaces to show even when they don't exist yet (per screen, with per-monitor workspaces). |
+| `perMonitor` | `"auto"` | Omarchy 4.5 per-monitor workspaces. `"auto"` follows Omarchy unless numbered workspace rules pin workspaces to screens; `true` or `false` forces it. |
 | `specials` | `"open"` | Special workspaces: `"open"` shows one only while it's open, on that screen; `"always"` keeps them listed on the screen they last opened on; `"hide"` never shows them. |
 | `specialLabels` | first letter of the name | Letter (or icon) for each special workspace, by name. |
 

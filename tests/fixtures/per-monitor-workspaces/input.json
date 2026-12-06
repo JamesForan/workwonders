@@ -1,0 +1,197 @@
+{
+  "monitors": [
+    {
+      "id": 0,
+      "name": "eDP-1",
+      "description": "BOE 0x0BCA",
+      "make": "BOE",
+      "model": "0x0BCA",
+      "serial": "",
+      "width": 672,
+      "height": 916,
+      "physicalWidth": 0,
+      "physicalHeight": 0,
+      "refreshRate": 60.00000,
+      "x": 0,
+      "y": 0,
+      "activeWorkspace": {
+        "id": 3,
+        "name": "3"
+      },
+      "specialWorkspace": {
+        "id": 0,
+        "name": ""
+      },
+      "reserved": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "scale": 2,
+      "transform": 0,
+      "focused": false,
+      "dpmsStatus": true,
+      "vrr": false,
+      "solitary": "0",
+      "solitaryBlockedBy": [
+        "WINDOWED",
+        "CANDIDATE"
+      ],
+      "activelyTearing": false,
+      "tearingBlockedBy": [
+        "NOT_TORN",
+        "USER",
+        "SUPPORT",
+        "CANDIDATE",
+        "HW_CURSOR"
+      ],
+      "directScanoutTo": "0",
+      "directScanoutBlockedBy": [
+        "USER",
+        "CANDIDATE"
+      ],
+      "disabled": false,
+      "currentFormat": "XRGB8888",
+      "mirrorOf": "none",
+      "availableModes": [],
+      "colorManagementPreset": "srgb",
+      "sdrBrightness": 1,
+      "sdrSaturation": 1,
+      "sdrMinLuminance": 0.2,
+      "sdrMaxLuminance": 80,
+      "hardwareCursorsInUse": true
+    },
+    {
+      "id": 1,
+      "name": "DP-1",
+      "description": "Dell Inc. DELL U2723QE ABC123",
+      "make": "Dell Inc.",
+      "model": "DELL U2723QE",
+      "serial": "",
+      "width": 1920,
+      "height": 1080,
+      "physicalWidth": 0,
+      "physicalHeight": 0,
+      "refreshRate": 60.00000,
+      "x": 336,
+      "y": 0,
+      "activeWorkspace": {
+        "id": 12,
+        "name": "12"
+      },
+      "specialWorkspace": {
+        "id": 0,
+        "name": ""
+      },
+      "reserved": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "scale": 2,
+      "transform": 0,
+      "focused": true,
+      "dpmsStatus": true,
+      "vrr": false,
+      "solitary": "0",
+      "solitaryBlockedBy": [
+        "WINDOWED",
+        "CANDIDATE"
+      ],
+      "activelyTearing": false,
+      "tearingBlockedBy": [
+        "NOT_TORN",
+        "USER",
+        "SUPPORT",
+        "CANDIDATE"
+      ],
+      "directScanoutTo": "0",
+      "directScanoutBlockedBy": [
+        "USER",
+        "SW",
+        "CANDIDATE"
+      ],
+      "disabled": false,
+      "currentFormat": "XRGB8888",
+      "mirrorOf": "none",
+      "availableModes": [
+        "1920x1080@60.00Hz"
+      ],
+      "colorManagementPreset": "srgb",
+      "sdrBrightness": 1,
+      "sdrSaturation": 1,
+      "sdrMinLuminance": 0.2,
+      "sdrMaxLuminance": 80,
+      "hardwareCursorsInUse": true
+    }
+  ],
+  "workspaces": [
+    {
+      "id": 11,
+      "name": "11",
+      "monitor": "DP-1",
+      "monitorID": 1,
+      "windows": 1,
+      "hasfullscreen": false,
+      "lastwindow": "0x5564b372dda0",
+      "lastwindowtitle": "Second one",
+      "ispersistent": false,
+      "tiledLayout": "dwindle"
+    },
+    {
+      "id": 3,
+      "name": "3",
+      "monitor": "eDP-1",
+      "monitorID": 0,
+      "windows": 1,
+      "hasfullscreen": false,
+      "lastwindow": "0x5564b36ba980",
+      "lastwindowtitle": "Laptop three",
+      "ispersistent": false,
+      "tiledLayout": "dwindle"
+    },
+    {
+      "id": 12,
+      "name": "12",
+      "monitor": "DP-1",
+      "monitorID": 1,
+      "windows": 2,
+      "hasfullscreen": false,
+      "lastwindow": "0x5564b3a642f0",
+      "lastwindowtitle": "Second two b",
+      "ispersistent": false,
+      "tiledLayout": "dwindle"
+    },
+    {
+      "id": 14,
+      "name": "14",
+      "monitor": "DP-1",
+      "monitorID": 1,
+      "windows": 1,
+      "hasfullscreen": false,
+      "lastwindow": "0x5564b3a94b10",
+      "lastwindowtitle": "Second four",
+      "ispersistent": false,
+      "tiledLayout": "dwindle"
+    },
+    {
+      "id": 13,
+      "name": "13",
+      "monitor": "DP-1",
+      "monitorID": 1,
+      "windows": 1,
+      "hasfullscreen": false,
+      "lastwindow": "0x0",
+      "lastwindowtitle": "",
+      "ispersistent": false,
+      "tiledLayout": "dwindle"
+    }
+  ],
+  "rules": [],
+  "blocks": {
+    "eDP-1": 0,
+    "DP-1": 1
+  }
+}

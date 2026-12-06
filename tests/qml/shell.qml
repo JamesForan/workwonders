@@ -92,8 +92,11 @@ ShellRoot {
       }
       const numbered = first ? first.workspaces.filter(function(w) { return !w.special }) : []
       if (numbered.length > 0) {
-        harness.widget.focusWorkspace(numbered[0].id)
-        console.info("EXPECT-DISPATCH hl.dsp.focus({ workspace = \"" + numbered[0].id + "\" })")
+        const cell = numbered[0]
+        harness.widget.focusWorkspace(cell.id, cell.slot || 0, first.monitor)
+        console.info(cell.slot
+          ? "EXPECT-DISPATCH o.workspaces.focus(" + cell.slot + ", \"" + first.monitor + "\")"
+          : "EXPECT-DISPATCH hl.dsp.focus({ workspace = \"" + cell.id + "\" })")
       }
       if (first) {
         // A name with a quote and a backslash must reach Hyprland intact.
